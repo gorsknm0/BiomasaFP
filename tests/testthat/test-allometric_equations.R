@@ -227,7 +227,7 @@ if (file.exists(file.path(cerrado_dir, "treedata_cerrado.csv"))) {
   test_that("2ciii. CalcAGB runs without error for Rezende06 1 multicensus plot both Ds, local height with no specifications", {
     #   # Load or create some example data
     plot1 <- dat[dat$PlotCode == "TGP-36", ] # this plot is multicensus and only has ExtraD (no D)
-    hts<-local.heights(plot1, no.plot=FALSE, f5.exclude.codes = NULL)
+    hts<-local.heights(plot1, no.plot=FALSE, f5.exclude.codes = NULL) # note this will run on D as ExtraD not specified
     h.params<-hd.simplify(hts[[1]])
     #    Run the function
     result <- CalcAGB(plot1, AGBFun = AGBRezende06, height.data = h.params)
@@ -329,7 +329,7 @@ if (file.exists(file.path(cerrado_dir, "treedata_cerrado.csv"))) {
  #test2diii<- CalcAGB(plot3, AGBFun = AGBRezende06, height.data = h.params)
   #####
   ###---- 2d. iv)  select settings (Extra D4 AND Local Height)
-  # note that not possible to run local heights becasue no extra.D4 in dataset
+  # note that not possible to run local heights on ExtraD4 because no extra.D4 in dataset
   test_that("2div. local heights returns an error for Rezende06 1 multicensus plot lacking Extra.D4, select Extra.D4 ", {
     #   # Load or create some example data
     plot3 <- dat[dat$PlotCode == "TGP-27", ] # this plot is multicensus and only has ExtraD (no D)
@@ -338,6 +338,8 @@ if (file.exists(file.path(cerrado_dir, "treedata_cerrado.csv"))) {
     )
 
   })
+
+
 
 
   ####
@@ -613,7 +615,7 @@ if (file.exists(file.path(cerrado_dir, "treedata_cerrado.csv"))) {
   #
   ##---- 5.a test the SummaryAGWP runs successfully for Rezende06, 1 plot singlecensus extraD only
   ###----     i) default settings
-  test_that("5ai. SummaryAGWP() runs without error for Rezende06 1 singlecensus plot with only ExtraD no issues, default settings", {
+  test_that("5ai. SummaryAGWP() runs for Rezende06 1 singlecensus plot with only ExtraD no issues, default settings, check warned single census data", {
     #   # Load or create some example data
     plot5 <- dat[dat$PlotCode == "TGP-29", ] # this plot only has ExtraD (no D)
     #    Run the function
@@ -630,7 +632,7 @@ if (file.exists(file.path(cerrado_dir, "treedata_cerrado.csv"))) {
 
 
   ###---- 5a. ii) select settings ExtraD
-  test_that("5aii. SummaryAGWP() runs without error for Rezende06 1 singlecensus plot with extra.D4 only, specified Extra.D4", {
+  test_that("5aii. SummaryAGWP() runs with warning for Rezende06 1 singlecensus plot with extra.D4 only, specified Extra.D4", {
     #   # Load or create some example data
     plot5 <- dat[dat$PlotCode == "TGP-29", ] # this plot is multicensus and only has ExtraD (no D)
     #    Run the function
@@ -648,7 +650,7 @@ if (file.exists(file.path(cerrado_dir, "treedata_cerrado.csv"))) {
   ###---- 5a. iii) select settings (Local Height)
 
   ## NOT YET ABLE TO DO FOR EXTRA.D4 predictor local heights
-  test_that("5aiii. SummaryAGWP() runs without error for Rezende06 1 singlecensus plot with extra.D4 only,  local heights", {
+  test_that("5aiii. SummaryAGWP() runs with warning for Rezende06 1 singlecensus plot with extra.D4 only,  local heights", {
     #   # Load or create some example data
     plot5 <- dat[dat$PlotCode == "TGP-29", ] # this plot is multicensus and only has ExtraD (no D)
     #    Run the function
@@ -670,7 +672,7 @@ if (file.exists(file.path(cerrado_dir, "treedata_cerrado.csv"))) {
   #####
   ###---- 5a. iv)  select settings (Extra D4 AND Local Height)
 
-  test_that("5aiv. SummaryAGWP() runs without error for Rezende06 1 singlecensus plot with extra.D4 only, Extra D4 and local heights", {
+  test_that("5aiv. SummaryAGWP() runs with warning for Rezende06 1 singlecensus plot with extra.D4 only, Extra D4 and local heights", {
     #   # Load or create some example data
     plot5 <- dat[dat$PlotCode == "TGP-29", ] # this plot is multicensus and only has ExtraD (no D)
     #    Run the function
@@ -990,17 +992,32 @@ if (file.exists(file.path(cerrado_dir, "treedata_cerrado.csv"))) {
   ##############################################
 
 
-  #----6. test the equation results for Summary() for all plots with extra diameter specified is the same as default (no d specified)
+  #----6. test the equation results for SummaryAGWP() for all plots with extra diameter specified is the same as default (no d specified)
   #
   #-
 
-  test_that("6. SummaryAGWP uses correct default diameter (Extra.D4) for Rezende06", {
+  test_that("6a. SummaryAGWP uses correct default diameter (Extra.D4) for Rezende06", {
     #
     #   # Load or create some data
     dat
     #    Run the function
     result1 <- SummaryAGWP(dat, AGBEquation = AGBRezende06)
     result2 <- SummaryAGWP(dat, AGBEquation = AGBRezende06, dbh = "Extra.D4")
+    #
+    #   # Check that the output is a data frame
+    expect_equal(result1, result2)
+  })
+
+
+  test_that("6b. SummaryAGWP uses correct default diameter (Extra.D4) for Rezende06 when local heights are also specified" , {
+    #
+    #   # Load or create some data
+    dat
+    hts<-local.heights(dat, no.plot=FALSE, dbh= "Extra.D4", f5.exclude.codes = NULL)
+    h.params<-hd.simplify(hts[[1]])
+    #    Run the function
+    result1 <- SummaryAGWP(dat, AGBEquation = AGBRezende06, height.data = h.params)
+    result2 <- SummaryAGWP(dat, AGBEquation = AGBRezende06, height.data = h.params, dbh = "Extra.D4")
     #
     #   # Check that the output is a data frame
     expect_equal(result1, result2)
