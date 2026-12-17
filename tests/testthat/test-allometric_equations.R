@@ -1061,11 +1061,29 @@ if (file.exists(file.path(cerrado_dir, "treedata_cerrado.csv"))) {
   calcagb_file<- "C:/Users/georg/OneDrive - University of Leeds/FPTeam_Research/Martin_Sullivan_R/BiomasaFP_devel_workings/oldversion_ofpackage/agb_oldv.csv"
 
   if (file.exists(calcagb_file)) {
-    test_that("9a. CalcAGB all plots for Chave2014 matches the results in BiomasaFP previous version to 6dp", {
+    test_that("9a. CalcAGB all plots for Chave2014 matches the results in BiomasaFP previous version to 6dp (ALL VALUES)", {
       oldcalcagb <- read.csv(calcagb_file)
       result <- CalcAGB(dat, AGBFun=AGBChv14)
       resultsmatched <- merge(result, oldcalcagb, by = c("TreeID", "Census.No"), all = TRUE)
-      expect_equal(round(resultsmatched$AGBind.x, 6), round(resultsmatched$AGBind.y, 6))
+      cols_to_check <- c("Monocot", "PomChange", "Alive", "Snapped", "Recruit",
+                         "CensusStemDied", "Dead", "D1_D", "D2_D", "D3_D", "D4_D",
+                         "IsSnapped", "a_par", "b_par", "c_par", "Model", "HtF",
+                         "Htd", "AGBind", "AGBDead")
+      for (col in cols_to_check) {
+        new_vals <- resultsmatched[[paste0(col, ".x")]]
+        old_vals <- resultsmatched[[paste0(col, ".y")]]
+        if (is.numeric(new_vals) && is.numeric(old_vals)) {
+          new_vals <- round(new_vals, 6)
+          old_vals <- round(old_vals, 6)
+        } else {
+          # Old values were read from CSV, so types may differ (e.g. factor vs character)
+          new_vals <- as.character(new_vals)
+          old_vals <- as.character(old_vals)
+        }
+        expect_equal(new_vals, old_vals,
+                     label = paste0(col, " (new)"),
+                     expected.label = paste0(col, " (old)"))
+      }
     })
   }
 
@@ -1076,13 +1094,54 @@ if (file.exists(file.path(cerrado_dir, "treedata_cerrado.csv"))) {
   summaryagwp_file<- "C:/Users/georg/OneDrive - University of Leeds/FPTeam_Research/Martin_Sullivan_R/BiomasaFP_devel_workings/oldversion_ofpackage/agwp_oldv.csv"
 
   if (file.exists(summaryagwp_file)) {
-    test_that("9b. SummaryAGWP all plots for Chave2014 matches the results in BiomasaFP previous version to 6dp", {
+    test_that("9bi. SummaryAGWP all plots for Chave2014 matches the AGWP.ha.year results in BiomasaFP previous version to 6dp", {
       oldagwp <- read.csv(summaryagwp_file)
       result <- SummaryAGWP(dat, AGBEquation=AGBChv14)
       resultsmatched <- merge(result, oldagwp, by = c("PlotCode", "Census.No"), all = TRUE)
       expect_equal(round(resultsmatched$AGWP.ha.year.x, 6), round(resultsmatched$AGWP.ha.year.y, 6))
     })
   }
+
+
+
+  summaryagwp_file<- "C:/Users/georg/OneDrive - University of Leeds/FPTeam_Research/Martin_Sullivan_R/BiomasaFP_devel_workings/oldversion_ofpackage/agwp_oldv2.csv" # this doesn't include TGP-37 which has 0 recruits (recruits now handled differently to before). CONSIDER writing a test to test this??
+
+  if (file.exists(summaryagwp_file)) {
+    test_that("9bii. SummaryAGWP all plots for Chave2014 matches ALL VALUES results in BiomasaFP previous version to 6dp", {
+      oldagwp <- read.csv(summaryagwp_file)
+      datminusrecissue <- dat[dat$PlotCode != "TGP-37", ]
+      result <- SummaryAGWP(datminusrecissue, AGBEquation=AGBChv14)
+      merge_keys <- c("PlotCode", "Census.No")
+      resultsmatched <- merge(result, oldagwp, by = merge_keys, all = TRUE)
+
+      # "X" is the row index written by write.csv in the old file
+      old_cols <- setdiff(names(oldagwp), "X")
+      expect_setequal(names(result), old_cols)
+
+      cols_to_check <- setdiff(intersect(names(result), old_cols), merge_keys)
+      first_census <- resultsmatched$Census.No == 1
+      for (col in cols_to_check) {
+        new_vals <- resultsmatched[[paste0(col, ".x")]]
+        old_vals <- resultsmatched[[paste0(col, ".y")]]
+        if (is.numeric(new_vals) && is.numeric(old_vals)) {
+          new_vals <- round(new_vals, 6)
+          old_vals <- round(old_vals, 6)
+          # In census 1, the versions differ in using NA vs 0 for surviving stems; treat these as equal for the purpose of this test
+          if (col == "SurvivingStems.ha") {
+            new_vals[first_census & is.na(new_vals)] <- 0
+            old_vals[first_census & is.na(old_vals)] <- 0
+          }
+        } else {
+          new_vals <- as.character(new_vals)
+          old_vals <- as.character(old_vals)
+        }
+        expect_equal(new_vals, old_vals,
+                     label = paste0(col, " (new)"),
+                     expected.label = paste0(col, " (old)"))
+      }
+    })
+  }
+
 
 
   #---9c. CalcAGB and Summary AGWP with local heights (estimates accepted/F5 replaced with 5 in old version) results old version match new version Chave 2014
@@ -1103,10 +1162,45 @@ if (file.exists(file.path(cerrado_dir, "treedata_cerrado.csv"))) {
   }
 
 
+  calcagb_heights_file<- "C:/Users/georg/OneDrive - University of Leeds/FPTeam_Research/Martin_Sullivan_R/BiomasaFP_devel_workings/oldversion_ofpackage/agb_localheights_oldv.csv"
+
+  if (file.exists(calcagb_heights_file)) {
+    test_that("9ci_v2. CalcAGB all plots for Chave2014 with local heights matches the results in BiomasaFP previous version to 6dp ALL VALUES", {
+      oldagblocal<- read.csv(calcagb_heights_file)
+
+      hts<-local.heights(dat, no.plot=FALSE,f5.exclude.codes = NULL )
+      h.params<-hd.simplify(hts[[1]])
+      #    Run the function
+      result <- CalcAGB(dat, AGBFun = AGBChv14, height.data = h.params)
+      resultsmatched <- merge(result, oldagblocal, by = c("PlotCode", "Census.No", "TreeID"), all = TRUE)
+
+      cols_to_check <- c("Monocot", "PomChange", "Alive", "Snapped", "Recruit",
+                         "CensusStemDied", "Dead", "D1_D", "D2_D", "D3_D", "D4_D",
+                         "IsSnapped", "a_par", "b_par", "c_par", "Model", "HtF",
+                         "Htd", "AGBind", "AGBDead")
+      for (col in cols_to_check) {
+        new_vals <- resultsmatched[[paste0(col, ".x")]]
+        old_vals <- resultsmatched[[paste0(col, ".y")]]
+        if (is.numeric(new_vals) && is.numeric(old_vals)) {
+          new_vals <- round(new_vals, 6)
+          old_vals <- round(old_vals, 6)
+        } else {
+          # Old values were read from CSV, so types may differ (e.g. factor vs character)
+          new_vals <- as.character(new_vals)
+          old_vals <- as.character(old_vals)
+        }
+        expect_equal(new_vals, old_vals,
+                     label = paste0(col, " (new)"),
+                     expected.label = paste0(col, " (old)"))
+      }
+    })
+  }
+
+
   summaryagwp_heights_file<- "C:/Users/georg/OneDrive - University of Leeds/FPTeam_Research/Martin_Sullivan_R/BiomasaFP_devel_workings/oldversion_ofpackage/agwp_localheights_oldv.csv"
 
   if (file.exists(summaryagwp_heights_file)) {
-    test_that("9cii. SummaryAGWP all plots for Chave2014 with local heights matches the results in BiomasaFP previous version to 6dp", {
+    test_that("9cii. SummaryAGWP all plots for Chave2014 with local heights matches the AGWP.ha.yr results in BiomasaFP previous version to 6dp", {
       oldagwplocal<- read.csv(summaryagwp_heights_file)
       hts<-local.heights(dat,no.plot=FALSE, f5.exclude.codes = NULL)
       h.params<-hd.simplify(hts[[1]])
@@ -1116,6 +1210,54 @@ if (file.exists(file.path(cerrado_dir, "treedata_cerrado.csv"))) {
     })
   }
 
+
+  summaryagwp_heights_file<- "C:/Users/georg/OneDrive - University of Leeds/FPTeam_Research/Martin_Sullivan_R/BiomasaFP_devel_workings/oldversion_ofpackage/agwp_localheights_oldv.csv"
+
+  if (file.exists(summaryagwp_heights_file)) {
+    test_that("9cii_v2. SummaryAGWP all plots for Chave2014 with local heights matches ALL VALUES results in BiomasaFP previous version to 6dp", {
+      oldagwplocal<- read.csv(summaryagwp_heights_file)
+      hts<-local.heights(dat,no.plot=FALSE, f5.exclude.codes = NULL)
+      h.params<-hd.simplify(hts[[1]])
+      result <- SummaryAGWP(dat, AGBEquation=AGBChv14, height.data = h.params)
+      merge_keys <- c("PlotCode", "Census.No")
+      resultsmatched <- merge(result, oldagwplocal, by = merge_keys, all = TRUE)
+
+      # "X" is the row index written by write.csv in the old file
+      old_cols <- setdiff(names(oldagwplocal), "X")
+      expect_setequal(names(result), old_cols)
+
+      # Known NA vs 0 differences between versions, treated as equal
+      na_zero_allowed <- list(
+        Recruitment.stem.year = resultsmatched$PlotCode == "TGP-37",
+        UnobsRecruits.ha      = resultsmatched$PlotCode == "TGP-37",
+        UnobsAGWPrec.ha       = resultsmatched$PlotCode == "TGP-37",
+        Recruit.ha            = resultsmatched$PlotCode == "TGP-37",
+        AGWPrec.ha            = resultsmatched$PlotCode == "TGP-37",
+        SurvivingStems.ha     = resultsmatched$Census.No == 1
+      )
+
+      cols_to_check <- setdiff(intersect(names(result), old_cols), merge_keys)
+      for (col in cols_to_check) {
+        new_vals <- resultsmatched[[paste0(col, ".x")]]
+        old_vals <- resultsmatched[[paste0(col, ".y")]]
+        if (is.numeric(new_vals) && is.numeric(old_vals)) {
+          new_vals <- round(new_vals, 6)
+          old_vals <- round(old_vals, 6)
+          if (col %in% names(na_zero_allowed)) {
+            rows <- na_zero_allowed[[col]]
+            new_vals[rows & is.na(new_vals)] <- 0
+            old_vals[rows & is.na(old_vals)] <- 0
+          }
+        } else {
+          new_vals <- as.character(new_vals)
+          old_vals <- as.character(old_vals)
+        }
+        expect_equal(new_vals, old_vals,
+                     label = paste0(col, " (new)"),
+                     expected.label = paste0(col, " (old)"))
+      }
+    })
+  }
 
 
 
