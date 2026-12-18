@@ -68,9 +68,50 @@ if (file.exists(file.path(cerrado_dir, "treedata_cerrado.csv"))) {
   wd    <- read.csv(file.path(cerrado_dir, "wd_cerrado.csv"))
   dat   <- mergefp(trees, md, wd)
 
+  trees_semi<-read.csv2(file.path(cerrado_dir, "csv_types/trees_semicolon.csv"))
+  md_semi<-read.csv2(file.path(cerrado_dir, "csv_types/md_semicolon.csv"))
+  wd_semi<-read.csv2(file.path(cerrado_dir, "csv_types/wd_semicolon.csv"))
+
+  trees_tab<-read.delim(file.path(cerrado_dir, "csv_types/trees_tab.tsv"))
+  md_tab<-read.delim(file.path(cerrado_dir, "csv_types/md_tab.tsv"))
+  wd_tab<-read.delim(file.path(cerrado_dir, "csv_types/wd_tab.tsv"))
+
+  trees_utf8<-read.csv(file.path(cerrado_dir, "csv_types/trees_utf8.csv"))
+  md_utf8<-read.csv(file.path(cerrado_dir, "csv_types/md_utf8.csv"))
+  wd_utf8<-read.csv(file.path(cerrado_dir, "csv_types/wd_utf8.csv"))
+
   # ---- pre test2:  test that mergefp() function runs successfully
-  test_that("1. mergefp runs without error", {
+  test_that("1a. mergefp runs without error", {
     result <- mergefp(trees, md, wd)
+    expect_true(is.data.frame(result))
+    expect_equal(nrow(result), nrow(trees))
+    expect_equal(ncol(result), 47) # 47 = prev version of BiomasaFP + 3 new cols
+  })
+
+
+  test_that("1b. mergefp runs without error for semi colon seperated", {
+    result <- mergefp(trees_semi, md_semi, wd_semi)
+    expect_true(is.data.frame(result))
+    expect_equal(nrow(result), nrow(trees))
+    expect_equal(ncol(result), 47) # 47 = prev version of BiomasaFP + 3 new cols
+  })
+
+  test_that("1c. mergefp runs without error for tab seperated", {
+    result <- mergefp(trees_tab, md_tab, wd_tab)
+    expect_true(is.data.frame(result))
+    expect_equal(nrow(result), nrow(trees))
+    expect_equal(ncol(result), 47) # 47 = prev version of BiomasaFP + 3 new cols
+  })
+
+  test_that("1d. mergefp runs without error for utf8", {
+    result <- mergefp(trees_utf8, md_utf8, wd_utf8)
+    expect_true(is.data.frame(result))
+    expect_equal(nrow(result), nrow(trees))
+    expect_equal(ncol(result), 47) # 47 = prev version of BiomasaFP + 3 new cols
+  })
+
+  test_that("1e. mergefp runs without error for mix of csv types", {
+    result <- mergefp(trees, md_utf8, wd_tab)
     expect_true(is.data.frame(result))
     expect_equal(nrow(result), nrow(trees))
     expect_equal(ncol(result), 47) # 47 = prev version of BiomasaFP + 3 new cols
@@ -1398,3 +1439,5 @@ if (file.exists(file.path(cerrado_dir, "treedata_cerrado.csv"))) {
 
 
 } # end of data-dependent tests block
+
+
