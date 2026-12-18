@@ -1260,5 +1260,141 @@ if (file.exists(file.path(cerrado_dir, "treedata_cerrado.csv"))) {
   }
 
 
+  #### repeat test comparisons for all other versions of SummaryAGWP (they have different census interval correction)
+
+  ## SummaryAGWP2
+
+### UNABLE TO INCLUDE THIS TEST YET AS TEST DATA CONTAINS SOME DEAD STEMS IN c1 SO SUMMARYAGWP2 DOESN'T WORK IN OLD OR NEW VERSION OF THE PACKAGE. ASK MS IF NEEDS A FIX.
+  #summaryagwp2_file<- "C:/Users/georg/OneDrive - University of Leeds/FPTeam_Research/Martin_Sullivan_R/BiomasaFP_devel_workings/oldversion_ofpackage/agwp2_oldv.csv"
+
+ # if (file.exists(summaryagwp_file)) {
+ #   test_that("9di. SummaryAGWP2 all plots for Chave2014 matches the AGWP.ha.year results in BiomasaFP previous version to 6dp", {
+#      oldagwp <- read.csv(summaryagwp2_file)
+ #     result <- SummaryAGWP2(dat, AGBEquation=AGBChv14)
+#      resultsmatched <- merge(result, oldagwp, by = c("PlotCode", "Census.No"), all = TRUE)
+#      expect_equal(round(resultsmatched$AGWP.ha.year.x, 6), round(resultsmatched$AGWP.ha.year.y, 6))
+#    })
+ # }
+
+
+
+#  summaryagwp2_file<- "C:/Users/georg/OneDrive - University of Leeds/FPTeam_Research/Martin_Sullivan_R/BiomasaFP_devel_workings/oldversion_ofpackage/agwp2_old.csv" # this doesn't include TGP-37 which has 0 recruits (recruits now handled differently to before). CONSIDER writing a test to test this??
+
+#  if (file.exists(summaryagwp_file)) {
+#    test_that("9bii. SummaryAGWP2 all plots for Chave2014 matches ALL VALUES results in BiomasaFP previous version to 6dp", {
+#      oldagwp <- read.csv(summaryagwp2_file)
+#      result <- SummaryAGWP2(dat, AGBEquation=AGBChv14)
+#      merge_keys <- c("PlotCode", "Census.No")
+#      resultsmatched <- merge(result, oldagwp, by = merge_keys, all = TRUE)
+
+ #     # "X" is the row index written by write.csv in the old file
+ #     old_cols <- setdiff(names(oldagwp), "X")
+#      expect_setequal(names(result), old_cols)
+
+ ##     cols_to_check <- setdiff(intersect(names(result), old_cols), merge_keys)
+#      first_census <- resultsmatched$Census.No == 1
+#      for (col in cols_to_check) {
+#        new_vals <- resultsmatched[[paste0(col, ".x")]]
+#        old_vals <- resultsmatched[[paste0(col, ".y")]]
+#        if (is.numeric(new_vals) && is.numeric(old_vals)) {
+#          new_vals <- round(new_vals, 6)
+#          old_vals <- round(old_vals, 6)
+          # In census 1, the versions differ in using NA vs 0 for surviving stems; treat these as equal for the purpose of this test
+ #         if (col == "SurvivingStems.ha") {
+#            new_vals[first_census & is.na(new_vals)] <- 0
+#            old_vals[first_census & is.na(old_vals)] <- 0
+#          }
+#        } else {
+ #         new_vals <- as.character(new_vals)
+ #         old_vals <- as.character(old_vals)
+ #       }
+ #       expect_equal(new_vals, old_vals,
+ #                    label = paste0(col, " (new)"),
+ #                    expected.label = paste0(col, " (old)"))
+ #     }
+ #   })
+#  }
+
+
+  ### summaryagwp2 with local heights
+
+
+
+  ## SummaryAGWP_Kohyama
+
+  summaryagwpkohyama_file<- "C:/Users/georg/OneDrive - University of Leeds/FPTeam_Research/Martin_Sullivan_R/BiomasaFP_devel_workings/oldversion_ofpackage/agwp_koh_oldv.csv"
+
+  if (file.exists(summaryagwpkohyama_file)) {
+    test_that("9di. SummaryAGWP_Kohyama all plots for Chave2014 matches the AGWP.ha.yr and AGBMort.ha.yr results in BiomasaFP previous version to 6dp", {
+      oldagwp <- read.csv(summaryagwpkohyama_file)
+      result <- SummaryAGWP_Kohyama(dat, AGBEquation=AGBChv14)
+      resultsmatched <- merge(result, oldagwp, by = c("PlotCode", "Census.No"), all = TRUE)
+      expect_equal(round(resultsmatched$AGWP.ha.yr.x, 6), round(resultsmatched$AGWP.ha.yr.y, 6))
+      expect_equal(round(resultsmatched$AGBMort.ha.yr.x, 6), round(resultsmatched$AGBMort.ha.yr.y, 6))
+    })
+  }
+
+  # with local heights
+
+  summaryagwpkohyamalocal_file<- "C:/Users/georg/OneDrive - University of Leeds/FPTeam_Research/Martin_Sullivan_R/BiomasaFP_devel_workings/oldversion_ofpackage/agwp_kohlocal_oldv.csv"
+
+  if (file.exists(summaryagwpkohyamalocal_file)) {
+    test_that("9dii. SummaryAGWP_Kohyama all plots with local heights for Chave2014 matches the AGWP.ha.yr and AGBMort.ha.yr results in BiomasaFP previous version to 6dp", {
+      oldagwpkohlocal <- read.csv(summaryagwpkohyamalocal_file)
+      hts<-local.heights(dat, no.plot=FALSE, f5.exclude.codes = NULL)
+      h.params<-hd.simplify(hts[[1]])
+      result <- SummaryAGWP_Kohyama(dat, AGBEquation=AGBChv14, height.data = h.params)
+      resultsmatched <- merge(result, oldagwpkohlocal, by = c("PlotCode", "Census.No"), all = TRUE)
+      expect_equal(round(resultsmatched$AGWP.ha.yr.x, 6), round(resultsmatched$AGWP.ha.yr.y, 6))
+      expect_equal(round(resultsmatched$AGBMort.ha.yr.x, 6), round(resultsmatched$AGBMort.ha.yr.y, 6))
+    })
+  }
+
+
+
+
+
+
+  ## SummaryAGWP_Kohyama2
+
+  summaryagwpkohyama2_file<- "C:/Users/georg/OneDrive - University of Leeds/FPTeam_Research/Martin_Sullivan_R/BiomasaFP_devel_workings/oldversion_ofpackage/agwp_koh2_oldv.csv"
+
+  if (file.exists(summaryagwpkohyama2_file)) {
+    test_that("9ei. SummaryAGWP_Kohyama2 all plots for Chave2014 matches ALL VALUES results in BiomasaFP previous version to 6dp", {
+      oldagwpkoh2 <- read.csv(summaryagwpkohyama2_file)
+      result <- SummaryAGWP_Kohyama2(dat, AGBEquation=AGBChv14)
+      resultsmatched <- merge(result, oldagwpkoh2, by = c("PlotCode", "Census.No"), all = TRUE)
+      expect_equal(round(resultsmatched$AGWP.ha.yr.x, 6), round(resultsmatched$AGWP.ha.yr.y, 6))
+      expect_equal(round(resultsmatched$AGBMort.ha.yr.x, 6), round(resultsmatched$AGBMort.ha.yr.y, 6))
+      expect_equal(round(resultsmatched$StemRec.x, 6), round(resultsmatched$StemRec.y, 6))
+      expect_equal(round(resultsmatched$StemMort.x, 6), round(resultsmatched$StemMort.y, 6))
+      expect_equal(round(resultsmatched$AGB.ha.x, 6), round(resultsmatched$AGB.ha.y, 6))
+      expect_equal(round(resultsmatched$Stems.ha.x, 6), round(resultsmatched$Stems.ha.y, 6))
+    })
+  }
+
+
+# with local heights
+
+  summaryagwpkohyama2local_file<- "C:/Users/georg/OneDrive - University of Leeds/FPTeam_Research/Martin_Sullivan_R/BiomasaFP_devel_workings/oldversion_ofpackage/agwp_koh2local_oldv.csv"
+
+  if (file.exists(summaryagwpkohyama2local_file)) {
+    test_that("9eii. SummaryAGWP_Kohyama2 all plots with local heights for Chave2014 matches ALL VALUES results in BiomasaFP previous version to 6dp", {
+      oldagwpkoh2local <- read.csv(summaryagwpkohyama2local_file)
+      hts<-local.heights(dat, no.plot=FALSE, f5.exclude.codes = NULL)
+      h.params<-hd.simplify(hts[[1]])
+      result <- SummaryAGWP_Kohyama2(dat, AGBEquation=AGBChv14, height.data=h.params)
+      resultsmatched <- merge(result, oldagwpkoh2local, by = c("PlotCode", "Census.No"), all = TRUE)
+      expect_equal(round(resultsmatched$AGWP.ha.yr.x, 6), round(resultsmatched$AGWP.ha.yr.y, 6))
+      expect_equal(round(resultsmatched$AGBMort.ha.yr.x, 6), round(resultsmatched$AGBMort.ha.yr.y, 6))
+      expect_equal(round(resultsmatched$StemRec.x, 6), round(resultsmatched$StemRec.y, 6))
+      expect_equal(round(resultsmatched$StemMort.x, 6), round(resultsmatched$StemMort.y, 6))
+      expect_equal(round(resultsmatched$AGB.ha.x, 6), round(resultsmatched$AGB.ha.y, 6))
+      expect_equal(round(resultsmatched$Stems.ha.x, 6), round(resultsmatched$Stems.ha.y, 6))
+    })
+  }
+
+
+
 
 } # end of data-dependent tests block
